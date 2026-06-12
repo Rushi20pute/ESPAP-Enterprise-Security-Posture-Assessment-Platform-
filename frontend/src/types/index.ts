@@ -58,27 +58,37 @@ export interface ScanFinding {
   cve_id?: string
   owasp_id?: string
   is_passed: boolean
+  affected_asset?: string
   compliance_mappings?: Record<string, string[]>
+  module?: string
+  scan_id?: string
+  scan_target?: string
+  created_at?: string
 }
 
 export interface DashboardOverview {
-  overall_score: number
-  overall_grade: string
+  overall_score: number | null
+  overall_grade: string | null
   total_assets: number
   total_scans: number
   critical_findings: number
   high_findings: number
   medium_findings: number
   low_findings: number
-  risk_level: string
+  risk_level: string | null
+  maturity_level?: string | null
+  maturity_score?: number | null
+  compliance_coverage?: number | null
 }
 
 export interface ModuleScore {
   module: string
-  score: number
-  grade: string
-  risk_level: string
+  score: number | null
+  grade: string | null
+  risk_level: string | null
   findings_count: number
+  failed_findings?: number
+  status?: string
 }
 
 export interface TrendData {
@@ -104,4 +114,46 @@ export interface Report {
   format: string
   generated_at: string
   filename?: string
+}
+
+export interface ComplianceFramework {
+  name: string
+  status: string
+  passed: number
+  failed: number
+  total: number
+  coverage_pct: number
+}
+
+export interface ComplianceData {
+  frameworks: Record<string, ComplianceFramework>
+  coverage: {
+    coverage_pct: number | null
+    controls_mapped: number
+    controls_passed: number
+  }
+  controls_mapped: number
+  controls_passed: number
+  controls_missing: number
+  summary: string
+}
+
+export interface Recommendation {
+  priority_rank: number
+  title: string
+  severity: string
+  module: string
+  category: string
+  risk_reduction: string
+  remediation: string
+  affected_asset: string
+}
+
+export interface MaturityData {
+  level: number
+  name: string
+  score: number
+  progress_to_next: number
+  next_level: string | null
+  description: string
 }

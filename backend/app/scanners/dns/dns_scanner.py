@@ -7,7 +7,7 @@ import dns.zone
 import dns.query
 import dns.name
 
-from app.scanners.base import BaseScanner, ScanResult, ScanFinding
+from app.scanners.base import BaseScanner, ScanResult, ScanFinding, classify_error
 
 logger = logging.getLogger(__name__)
 

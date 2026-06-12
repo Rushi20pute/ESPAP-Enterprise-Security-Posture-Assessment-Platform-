@@ -31,10 +31,16 @@ class MaturityEngine:
 
         avg_coverage = 0.0
         if compliance_coverage:
-            coverages = [
-                c["coverage_percentage"] for c in compliance_coverage.values()
-                if c.get("coverage_percentage") is not None
-            ]
+            coverages = []
+            for c in compliance_coverage.values():
+                if isinstance(c, dict):
+                    pct = c.get("coverage_pct") or c.get("coverage_percentage")
+                elif isinstance(c, (int, float)):
+                    pct = float(c)
+                else:
+                    continue
+                if pct is not None:
+                    coverages.append(float(pct))
             avg_coverage = sum(coverages) / len(coverages) if coverages else 0
 
         finding_ratio = failed_findings / max(total_findings, 1)

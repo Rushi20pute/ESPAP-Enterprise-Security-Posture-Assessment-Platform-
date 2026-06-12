@@ -44,7 +44,7 @@ export default function RegisterPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/25 mb-4">
             <Shield className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-white">SentinelX</h1>
+          <h1 className="text-3xl font-bold text-white">ESPAP</h1>
           <p className="text-slate-400 mt-1">Create your account</p>
         </div>
 

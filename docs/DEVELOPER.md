@@ -1,4 +1,4 @@
-# SentinelX Developer Guide
+# ESPAP Developer Guide
 
 ## Development Setup
 
@@ -12,8 +12,8 @@
 ### Clone and Configure
 
 ```bash
-git clone https://github.com/yourusername/sentinelx.git
-cd sentinelx
+git clone https://github.com/yourusername/espap.git
+cd espap
 
 # Copy environment variables
 cp .env.example .env

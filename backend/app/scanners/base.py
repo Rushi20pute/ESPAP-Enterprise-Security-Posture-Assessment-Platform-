@@ -291,9 +291,9 @@ class BaseScanner(ABC):
 
     def calculate_grade(self, score: float) -> str:
         thresholds = [
-            (95, "A+"), (90, "A"), (85, "A-"),
-            (80, "B+"), (75, "B"), (70, "B-"),
-            (65, "C+"), (60, "C"), (55, "C-"),
+            (95, "A+"), (90, "A"),
+            (85, "B+"), (80, "B"),
+            (75, "C+"), (65, "C"),
             (50, "D"),
         ]
         for threshold, grade in thresholds:

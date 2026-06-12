@@ -16,9 +16,9 @@ class TestBaseScanner:
         scanner = _TestScanner("example.com")
         assert scanner.calculate_grade(96) == "A+"
         assert scanner.calculate_grade(92) == "A"
-        assert scanner.calculate_grade(85) == "A-"
-        assert scanner.calculate_grade(75) == "B"
-        assert scanner.calculate_grade(65) == "C+"
+        assert scanner.calculate_grade(85) == "B+"
+        assert scanner.calculate_grade(75) == "C+"
+        assert scanner.calculate_grade(65) == "C"
         assert scanner.calculate_grade(50) == "D"
         assert scanner.calculate_grade(30) == "F"
 

@@ -3,7 +3,7 @@ import logging
 import json
 from typing import Dict, List, Any, Optional
 from app.config import settings
-from app.scanners.base import BaseScanner, ScanResult, ScanFinding
+from app.scanners.base import BaseScanner, ScanResult, ScanFinding, classify_error
 
 logger = logging.getLogger(__name__)
 
@@ -17,11 +17,46 @@ class CloudSecurityScanner(BaseScanner):
     def get_module_name(self) -> str:
         return "cloud"
 
+    def _no_credentials_result(self, provider: str, env_vars: str) -> ScanResult:
+        finding = ScanFinding(
+            id=self.generate_finding_id(),
+            title=f"Cloud Assessment Skipped — No {provider} Credentials",
+            description=f"Cannot assess {provider} cloud security because credentials are not configured. "
+                        f"Set {env_vars} environment variables to enable live scanning.",
+            severity="INFO",
+            category="Cloud Security",
+            remediation=f"Configure {provider} credentials via environment variables: {env_vars}",
+            is_passed=True,
+            evidence={"provider": provider, "missing_credentials": env_vars},
+            affected_asset=self.target,
+        )
+        return ScanResult(
+            module="cloud",
+            status="completed",
+            score=100.0,
+            grade="N/A",
+            risk_level="Informational",
+            findings=[finding],
+            summary=f"Cloud assessment skipped — {provider} credentials not configured.",
+            raw_data={"provider": provider, "status": "no_credentials"},
+        )
+
     async def scan(self) -> ScanResult:
         findings = []
         raw_data = {"provider": self.cloud_provider}
 
         try:
+            aws_configured = bool(settings.AWS_ACCESS_KEY_ID and settings.AWS_SECRET_ACCESS_KEY)
+            azure_configured = bool(settings.AZURE_CLIENT_ID and settings.AZURE_CLIENT_SECRET and settings.AZURE_TENANT_ID)
+            gcp_configured = bool(settings.GCP_CREDENTIALS_PATH)
+
+            if self.cloud_provider == "aws" and not aws_configured:
+                return self._no_credentials_result("AWS", "AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY")
+            elif self.cloud_provider == "azure" and not azure_configured:
+                return self._no_credentials_result("Azure", "AZURE_CLIENT_ID, AZURE_CLIENT_SECRET, AZURE_TENANT_ID")
+            elif self.cloud_provider == "gcp" and not gcp_configured:
+                return self._no_credentials_result("GCP", "GCP_CREDENTIALS_PATH")
+
             if self.cloud_provider == "aws":
                 raw_data.update(await self._scan_aws())
             elif self.cloud_provider == "azure":
@@ -29,8 +64,7 @@ class CloudSecurityScanner(BaseScanner):
             elif self.cloud_provider == "gcp":
                 raw_data.update(await self._scan_gcp())
             else:
-                raw_data = await self._scan_generic()
-                raw_data["provider"] = self.cloud_provider
+                return self._no_credentials_result(self.cloud_provider.capitalize(), "cloud provider credentials")
 
             findings.extend(self._process_cloud_findings(raw_data))
 
@@ -50,10 +84,13 @@ class CloudSecurityScanner(BaseScanner):
             )
         except Exception as e:
             logger.error(f"Cloud scan error for {self.cloud_provider}: {e}")
+            reason = classify_error(str(e))
             return ScanResult(
                 module="cloud",
                 status="failed",
                 error=str(e),
+                failure_reason=reason,
+                error_type=reason,
             )
 
     async def _scan_aws(self) -> Dict[str, Any]:
@@ -137,20 +174,6 @@ class CloudSecurityScanner(BaseScanner):
             except Exception as e:
                 logger.error(f"AWS scan error: {e}")
                 result["error"] = str(e)
-        else:
-            result["simulated"] = True
-            result["storage"]["buckets"] = ["example-bucket", "logs-bucket", "backup-bucket"]
-            result["storage"]["public_buckets"] = ["backup-bucket"]
-            result["iam"]["users"] = 15
-            result["iam"]["overly_permissive"] = [
-                {"policy": "AdministratorAccess", "attached_to": 3},
-                {"policy": "PowerUserAccess", "attached_to": 5},
-            ]
-            result["network"]["open_ports"] = [
-                {"group": "sg-web", "port": 22, "protocol": "tcp", "source": "0.0.0.0/0"},
-                {"group": "sg-db", "port": 3306, "protocol": "tcp", "source": "0.0.0.0/0"},
-            ]
-
         return result
 
     async def _scan_azure(self) -> Dict[str, Any]:
@@ -182,7 +205,7 @@ class CloudSecurityScanner(BaseScanner):
 
                     for rg in resource_client.resource_groups.list():
                         try:
-                            for container in storage_client.blob_containers.list(rg.name, "sentinelxcheck"):
+                            for container in storage_client.blob_containers.list(rg.name, "espapcheck"):
                                 result["storage"]["containers"].append(container.name)
                                 if hasattr(container, "public_access") and container.public_access != "None":
                                     result["storage"]["public_containers"].append(container.name)
@@ -206,15 +229,6 @@ class CloudSecurityScanner(BaseScanner):
             except Exception as e:
                 logger.error(f"Azure scan error: {e}")
                 result["error"] = str(e)
-        else:
-            result["simulated"] = True
-            result["storage"]["containers"] = ["assets", "backups", "logs"]
-            result["storage"]["public_containers"] = ["backups"]
-            result["network"]["open_ports"] = [
-                {"nsg": "web-nsg", "port": "22", "protocol": "TCP"},
-                {"nsg": "app-nsg", "port": "3389", "protocol": "TCP"},
-            ]
-
         return result
 
     async def _scan_gcp(self) -> Dict[str, Any]:
@@ -248,26 +262,7 @@ class CloudSecurityScanner(BaseScanner):
             except Exception as e:
                 logger.error(f"GCP scan error: {e}")
                 result["error"] = str(e)
-        else:
-            result["simulated"] = True
-            result["storage"]["buckets"] = ["app-data", "static-assets", "analytics-logs"]
-            result["storage"]["public_buckets"] = ["static-assets"]
-            result["network"]["open_ports"] = [
-                {"firewall": "default-allow-ssh", "port": "22", "source": "0.0.0.0/0"},
-            ]
-
         return result
-
-    async def _scan_generic(self) -> Dict[str, Any]:
-        return {
-            "provider": self.cloud_provider,
-            "simulated": True,
-            "message": f"Using simulated data for {self.cloud_provider}. Configure provider credentials for live assessment.",
-            "issues": [
-                "Cloud provider credentials not configured",
-                "Using simulated assessment data for demonstration",
-            ],
-        }
 
     def _process_cloud_findings(self, raw_data: Dict[str, Any]) -> List[ScanFinding]:
         findings = []
@@ -336,7 +331,7 @@ class CloudSecurityScanner(BaseScanner):
         findings.append(ScanFinding(
             id=self.generate_finding_id(),
             title="Cloud Security Assessment Complete",
-            description=f"Cloud security scan completed for {self.cloud_provider}. No critical issues found with simulated data.",
+            description=f"Cloud security scan completed for {self.cloud_provider}. No critical issues found.",
             severity="INFO",
             category="General",
             remediation="Configure cloud provider credentials for detailed live assessment.",

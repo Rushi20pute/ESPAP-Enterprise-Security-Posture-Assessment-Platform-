@@ -1,8 +1,8 @@
-# SentinelX Deployment Guide
+# ESPAP Deployment Guide
 
 ## Docker Deployment (Recommended)
 
-SentinelX ships with a production-ready Docker Compose configuration. The stack includes four services: the FastAPI backend, the React frontend (served via Nginx), PostgreSQL, and Redis.
+ESPAP ships with a production-ready Docker Compose configuration. The stack includes four services: the FastAPI backend, the React frontend (served via Nginx), PostgreSQL, and Redis.
 
 ### Prerequisites
 
@@ -23,10 +23,10 @@ Key environment variables:
 
 ```env
 # Database
-POSTGRES_USER=sentinelx
+POSTGRES_USER=espap
 POSTGRES_PASSWORD=<generate-strong-password>
-POSTGRES_DB=sentinelx
-DATABASE_URL=postgresql://sentinelx:${POSTGRES_PASSWORD}@postgres:5432/sentinelx
+POSTGRES_DB=espap
+DATABASE_URL=postgresql://espap:${POSTGRES_PASSWORD}@postgres:5432/espap
 
 # Redis
 REDIS_URL=redis://redis:6379/0
@@ -43,7 +43,7 @@ RATE_LIMIT_REQUESTS=100
 RATE_LIMIT_WINDOW_SECONDS=60
 
 # Frontend
-FRONTEND_URL=https://sentinelx.yourdomain.com
+FRONTEND_URL=https://espap.yourdomain.com
 
 # Logging
 LOG_LEVEL=INFO
@@ -86,13 +86,13 @@ docker-compose exec backend python -m app.cli create-admin \
 Deploy a reverse proxy (Nginx or Caddy) in front of the Docker host to handle TLS termination:
 
 ```nginx
-# /etc/nginx/sites-available/sentinelx
+# /etc/nginx/sites-available/espap
 server {
     listen 443 ssl http2;
-    server_name sentinelx.yourdomain.com;
+    server_name espap.yourdomain.com;
 
-    ssl_certificate /etc/letsencrypt/live/sentinelx.yourdomain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/sentinelx.yourdomain.com/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/espap.yourdomain.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/espap.yourdomain.com/privkey.pem;
 
     location /api/ {
         proxy_pass http://127.0.0.1:8000;
@@ -115,7 +115,7 @@ Configure automated PostgreSQL backups using `pg_dump`:
 
 ```bash
 # crontab entry (daily at 2 AM)
-0 2 * * * docker-compose exec -T postgres pg_dump -U sentinelx sentinelx | gzip > /backups/sentinelx_$(date +\%Y\%m\%d).sql.gz
+0 2 * * * docker-compose exec -T postgres pg_dump -U espap espap | gzip > /backups/espap_$(date +\%Y\%m\%d).sql.gz
 ```
 
 ### Monitoring
@@ -141,10 +141,10 @@ services:
 A Helm chart is available in the `deploy/helm/` directory for Kubernetes deployments:
 
 ```bash
-helm install sentinelx ./deploy/helm/sentinelx \
+helm install espap ./deploy/helm/espap \
   --set postgres.password=<password> \
   --set jwt.secretKey=<secret> \
-  --set ingress.hostname=sentinelx.yourdomain.com
+  --set ingress.hostname=espap.yourdomain.com
 ```
 
 ## Environment Matrix

@@ -141,6 +141,9 @@ class ScanFinding(Base):
     impact: Mapped[str | None] = mapped_column(Text, nullable=True)
     affected_asset: Mapped[str | None] = mapped_column(String(500), nullable=True)
     references: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
 
     scan_result: Mapped["ScanResult"] = relationship("ScanResult", back_populates="findings")
     compliance_controls: Mapped[list["ComplianceMapping"]] = relationship(

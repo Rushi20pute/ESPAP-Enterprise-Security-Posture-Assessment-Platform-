@@ -63,9 +63,33 @@ class ComplianceEngine:
         )
         missing_total = mapped_total - passed_total
 
+        frameworks_formatted = {}
+        for fw_key, info in FRAMEWORK_INFO.items():
+            c = coverage.get(fw_key, {})
+            frameworks_formatted[fw_key] = {
+                "name": info["name"],
+                "version": info["version"],
+                "status": c.get("status", "not_assessed"),
+                "passed": c.get("controls_passed", 0),
+                "failed": c.get("controls_failed", 0),
+                "total": c.get("total_controls_mapped", 0),
+                "coverage_pct": c.get("coverage_percentage"),
+            }
+
+        avg_pcts = [
+            c["coverage_percentage"]
+            for c in coverage.values()
+            if c.get("coverage_percentage") is not None
+        ]
+        avg_coverage_pct = round(sum(avg_pcts) / len(avg_pcts), 1) if avg_pcts else None
+
         return {
-            "frameworks": FRAMEWORK_INFO,
-            "coverage": coverage,
+            "frameworks": frameworks_formatted,
+            "coverage": {
+                "coverage_pct": avg_coverage_pct,
+                "controls_mapped": mapped_total,
+                "controls_passed": passed_total,
+            },
             "controls_mapped": mapped_total,
             "controls_passed": passed_total,
             "controls_missing": missing_total,

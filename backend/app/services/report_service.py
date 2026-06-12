@@ -27,16 +27,15 @@ REPORT_TEMPLATES_DIR = os.path.join(os.path.dirname(__file__), "..", "templates"
 def sanitize_target(value: str) -> str:
     s = value.lower().strip()
     s = re.sub(r"[^a-z0-9\-\.]", "", s)
-    s = s.replace(".", "-")
     s = re.sub(r"-+", "-", s)
-    s = s.strip("-")
+    s = s.strip("-.")
     return s or "unknown"
 
 
 def build_download_filename(target_value: str, report_type: str, date: Optional[datetime] = None, counter: Optional[int] = None) -> str:
     target = sanitize_target(target_value)
     date_str = (date or datetime.utcnow()).strftime("%Y-%m-%d")
-    name = f"{target}-{report_type}-report-{date_str}"
+    name = f"espap_{target}_{date_str}"
     if counter and counter > 0:
         name += f"-{counter:03d}"
     return name
@@ -59,24 +58,25 @@ class ReportGenerationEngine:
         if not scan:
             raise ValueError(f"Scan {scan_id} not found")
 
-        scan_results = db.query(ScanResult).filter(ScanResult.scan_id == scan_id).all()
+        scan_results = db.query(ScanResult).filter(ScanResult.scan_id == scan_id).all() or []
         module_results = self._build_module_results(scan_results, db)
         all_findings = []
         for sr in scan_results:
-            findings = db.query(ScanFinding).filter(ScanFinding.scan_result_id == sr.id).all()
+            findings = db.query(ScanFinding).filter(ScanFinding.scan_result_id == sr.id).all() or []
             all_findings.extend(findings)
 
-        confidence = self.confidence_engine.calculate(module_results)
-        confidence_pct = confidence["confidence_percentage"]
-        overall = self.scoring_engine.calculate_overall(module_results, confidence_pct=confidence_pct)
-        compliance = self.compliance_engine.map_findings(module_results) if overall["score"] is not None else {}
-        recommendations = self.recommendation_engine.generate_recommendations(module_results, overall["score"]) if overall["score"] is not None else []
-        top_risks = self.recommendation_engine.generate_top_risks(module_results) if overall["score"] is not None else []
+        confidence = self.confidence_engine.calculate(module_results) or {}
+        confidence_pct = confidence.get("confidence_percentage")
+        overall = self.scoring_engine.calculate_overall(module_results, confidence_pct=confidence_pct) or {}
+        overall_score = overall.get("score")
+        compliance = self.compliance_engine.map_findings(module_results) if overall_score is not None else {}
+        recommendations = self.recommendation_engine.generate_recommendations(module_results, overall_score) if overall_score is not None else []
+        top_risks = self.recommendation_engine.generate_top_risks(module_results) if overall_score is not None else []
         maturity = self.maturity_engine.calculate_maturity(
-            score=overall["score"],
-            total_findings=overall["total_findings"],
-            failed_findings=sum(1 for f in all_findings if not f.is_passed),
-            compliance_coverage=compliance.get("coverage", {}),
+            score=overall_score,
+            total_findings=overall.get("total_findings", len(all_findings)),
+            failed_findings=sum(1 for f in all_findings if not (f.is_passed if f else False)),
+            compliance_coverage=compliance.get("frameworks", {}),
             affected_layers=len(overall.get("affected_layers", set())),
             confidence_pct=confidence_pct,
             failed_modules=overall.get("failed_modules", 0),
@@ -84,13 +84,13 @@ class ReportGenerationEngine:
         )
         executive = self.executive_summary_engine.generate(
             scan_id=scan.id,
-            target_value=scan.target_value,
-            target_type=scan.target_type,
-            overall_score=overall["score"],
-            overall_grade=overall["grade"],
-            risk_level=overall["risk_level"],
+            target_value=scan.target_value or "",
+            target_type=scan.target_type or "",
+            overall_score=overall_score,
+            overall_grade=overall.get("grade", "N/A"),
+            risk_level=overall.get("risk_level", "Unknown"),
             module_results=module_results,
-            severity_counts=overall["findings_by_severity"],
+            severity_counts=overall.get("findings_by_severity", {}),
             compliance=compliance,
             top_risks=top_risks,
             recommendations=recommendations,
@@ -174,77 +174,77 @@ class ReportGenerationEngine:
                               compliance: Dict[str, Any], recommendations: List[Dict[str, Any]],
                               executive: Dict[str, Any], maturity: Dict[str, Any],
                               confidence: Dict[str, Any]) -> Dict[str, Any]:
-        total_score = overall["score"]
+        total_score = overall.get("score") if overall else None
         data = {
-            "report_type": report_type,
-            "report_title": f"SentinelX Security Assessment - {report_type.title()} Report",
+            "report_type": report_type or "",
+            "report_title": f"ESPAP Security Assessment - {(report_type or 'security').title()} Report",
             "report_date": datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"),
-            "generated_by": "SentinelX Enterprise Security Posture Assessment Platform",
+            "generated_by": "ESPAP Enterprise Security Posture Assessment Platform",
             "version": "1.1.0",
-            "executive_summary": executive,
+            "executive_summary": executive or {},
             "overall_score": total_score,
-            "overall_grade": overall["grade"],
-            "risk_level": overall["risk_level"],
-            "raw_score": overall.get("raw_score"),
-            "confidence_score": overall.get("confidence_score"),
-            "maturity": maturity,
-            "confidence": confidence,
-            "assessment_scope_limited": overall.get("assessment_scope_limited", False),
+            "overall_grade": overall.get("grade", "N/A") if overall else "N/A",
+            "risk_level": overall.get("risk_level", "Unknown") if overall else "Unknown",
+            "raw_score": overall.get("raw_score") if overall else None,
+            "confidence_score": overall.get("confidence_score") if overall else None,
+            "maturity": maturity or {},
+            "confidence": confidence or {},
+            "assessment_scope_limited": overall.get("assessment_scope_limited", False) if overall else False,
             "target": {
-                "type": scan.target_type,
-                "value": scan.target_value,
-                "scan_date": scan.started_at.strftime("%Y-%m-%d %H:%M:%S") if scan.started_at else "N/A",
-                "scan_id": str(scan.id),
+                "type": scan.target_type if scan else "",
+                "value": scan.target_value if scan else "",
+                "scan_date": scan.started_at.strftime("%Y-%m-%d %H:%M:%S") if scan and scan.started_at else "N/A",
+                "scan_id": str(scan.id) if scan else "",
             },
             "module_results": [],
             "findings_summary": {"critical": 0, "high": 0, "medium": 0, "low": 0, "info": 0, "total": 0},
             "findings": [],
-            "compliance": compliance,
-            "recommendations": recommendations[:10],
+            "compliance": compliance or {},
+            "recommendations": (recommendations or [])[:10],
             "score_history": [],
         }
 
-        for result in results:
-            mod_findings = [f for f in findings if hasattr(f, 'scan_result_id') and f.scan_result_id == result.id]
+        for result in results or []:
+            mod_findings = [f for f in (findings or []) if hasattr(f, 'scan_result_id') and f.scan_result_id == result.id]
             is_completed = result.status == MODULE_STATUS_COMPLETED
             module_data = {
-                "module": result.module,
-                "status": result.status,
-                "score": result.score if is_completed else None,
-                "grade": result.grade or "N/A",
-                "risk_level": result.risk_level or "Unknown",
-                "summary": result.summary or "",
+                "module": result.module if result else "",
+                "status": result.status if result else "",
+                "score": result.score if result and is_completed else None,
+                "grade": result.grade or "N/A" if result else "N/A",
+                "risk_level": result.risk_level or "Unknown" if result else "Unknown",
+                "summary": result.summary or "" if result else "",
                 "findings_count": len(mod_findings) if is_completed else 0,
             }
-            if result.status == "failed":
+            if result and result.status == "failed":
                 raw = result.raw_data or {}
-                module_data["failure_reason"] = raw.get("failure_reason") or result.failure_reason or "Unknown Error"
-                module_data["error_type"] = raw.get("error_type") or result.error_type or ""
-                module_data["error_message"] = raw.get("error_message") or result.error or ""
+                module_data["failure_reason"] = raw.get("failure_reason") or getattr(result, "failure_reason", None) or "No diagnostic information available"
+                module_data["error_type"] = raw.get("error_type") or getattr(result, "error_type", None) or ""
+                module_data["error_message"] = raw.get("error_message") or getattr(result, "error", None) or ""
             data["module_results"].append(module_data)
 
         severity_map = {"CRITICAL": "critical", "HIGH": "high", "MEDIUM": "medium", "LOW": "low", "INFO": "info"}
-        for finding in findings:
+        for finding in findings or []:
             sev = severity_map.get(finding.severity, "info")
             data["findings_summary"][sev] += 1
             data["findings_summary"]["total"] += 1
 
             finding_entry = {
-                "id": finding.finding_id,
-                "title": finding.title,
-                "description": finding.description,
-                "severity": finding.severity,
-                "category": finding.category,
-                "remediation": finding.remediation,
-                "cvss_score": finding.cvss_score,
-                "cve_id": finding.cve_id,
-                "owasp_id": finding.owasp_id,
-                "is_passed": finding.is_passed,
-                "compliance_mappings": finding.compliance_mappings or {},
-                "evidence": finding.evidence,
-                "impact": finding.impact,
-                "affected_asset": finding.affected_asset,
-                "references": finding.references,
+                "id": finding.finding_id if finding else "",
+                "title": finding.title if finding else "",
+                "description": finding.description if finding else None,
+                "severity": finding.severity if finding else "INFO",
+                "category": finding.category if finding else None,
+                "remediation": finding.remediation if finding else None,
+                "cvss_score": finding.cvss_score if finding else None,
+                "cve_id": finding.cve_id if finding else None,
+                "owasp_id": finding.owasp_id if finding else None,
+                "is_passed": finding.is_passed if finding else False,
+                "compliance_mappings": finding.compliance_mappings or {} if finding else {},
+                "evidence": finding.evidence if finding else None,
+                "impact": finding.impact if finding else None,
+                "affected_asset": finding.affected_asset if finding else None,
+                "references": finding.references if finding else [],
             }
             if report_type == "executive":
                 finding_entry.pop("description", None)

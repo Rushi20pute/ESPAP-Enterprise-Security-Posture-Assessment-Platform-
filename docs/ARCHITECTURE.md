@@ -1,8 +1,8 @@
-# SentinelX Architecture
+# ESPAP Architecture
 
 ## System Overview
 
-SentinelX follows a modern, service-oriented architecture with a decoupled backend and frontend communicating via a RESTful API. The backend is built with Python FastAPI and employs a plugin-based scanner architecture, while the frontend is a React SPA that consumes the API. Redis serves as both a caching layer and a rate-limiting backend, and PostgreSQL persists all assessment data, user accounts, and historical records.
+ESPAP follows a modern, service-oriented architecture with a decoupled backend and frontend communicating via a RESTful API. The backend is built with Python FastAPI and employs a plugin-based scanner architecture, while the frontend is a React SPA that consumes the API. Redis serves as both a caching layer and a rate-limiting backend, and PostgreSQL persists all assessment data, user accounts, and historical records.
 
 ## Component Architecture
 

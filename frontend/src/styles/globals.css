@@ -39,3 +39,14 @@
 .gradient-header {
   background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #3730a3 100%);
 }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #0B1220; }
+::-webkit-scrollbar-thumb { background: #1F2937; border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: #2d3a52; }
+
+.row-hover:hover { background-color: #152033; }
+
+.glow-critical { box-shadow: 0 0 0 1px #1F2937, 0 0 12px 0 rgba(239,68,68,0.35); }
+.glow-warning  { box-shadow: 0 0 0 1px #1F2937, 0 0 12px 0 rgba(250,204,21,0.35); }
+.glow-healthy  { box-shadow: 0 0 0 1px #1F2937, 0 0 12px 0 rgba(16,185,129,0.35); }

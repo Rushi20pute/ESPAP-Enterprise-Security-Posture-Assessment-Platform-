@@ -67,9 +67,9 @@ def get_scan_summary(
 
     return ScanSummaryResponse(
         total_scans=summary["total_scans"],
-        critical_findings=0,
-        high_findings=0,
-        average_score=0,
+        critical_findings=summary.get("critical_findings", 0),
+        high_findings=summary.get("high_findings", 0),
+        average_score=summary.get("average_score"),
     )
 
 
@@ -179,6 +179,66 @@ def get_scan_findings(
         }
         for f in all_findings
     ]
+
+
+@router.get("/findings", status_code=status.HTTP_200_OK)
+def get_all_findings(
+    severity: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    scan_id: Optional[str] = Query(None),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    current_user: dict = Depends(require_active_user),
+):
+    user_id = current_user.get("sub")
+
+    query = (
+        db.query(ScanFinding)
+        .join(ScanResult, ScanFinding.scan_result_id == ScanResult.id)
+        .join(Scan, ScanResult.scan_id == Scan.id)
+        .filter(Scan.created_by == user_id)
+    )
+
+    if severity:
+        query = query.filter(ScanFinding.severity == severity.upper())
+    if category:
+        query = query.filter(ScanFinding.category == category)
+    if scan_id:
+        query = query.filter(ScanResult.scan_id == scan_id)
+
+    total = query.count()
+    findings = query.offset(skip).limit(limit).all()
+
+    return {
+        "findings": [
+            {
+                "id": str(f.id),
+                "finding_id": f.finding_id,
+                "title": f.title,
+                "description": f.description,
+                "severity": f.severity,
+                "category": f.category,
+                "remediation": f.remediation,
+                "cvss_score": f.cvss_score,
+                "cve_id": f.cve_id,
+                "owasp_id": f.owasp_id,
+                "is_passed": f.is_passed,
+                "compliance_mappings": f.compliance_mappings,
+                "evidence": f.evidence,
+                "impact": f.impact,
+                "affected_asset": f.affected_asset,
+                "references": f.references,
+                "module": f.scan_result.module,
+                "scan_id": f.scan_result.scan_id,
+                "scan_target": f.scan_result.scan.target_value,
+            }
+            for f in findings
+        ],
+        "total": total,
+        "page": (skip // limit) + 1 if limit > 0 else 1,
+        "page_size": limit,
+    }
 
 
 def _to_scan_response(scan: Scan, db: Session) -> ScanResponse:

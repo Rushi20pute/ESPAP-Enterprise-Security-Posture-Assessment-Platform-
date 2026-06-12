@@ -41,7 +41,8 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
             detail="User account is deactivated",
         )
 
-    user.last_login = None
+    from datetime import datetime
+    user.last_login = datetime.utcnow()
     db.commit()
 
     access_token = create_access_token(

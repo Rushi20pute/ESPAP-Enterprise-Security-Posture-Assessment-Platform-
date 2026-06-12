@@ -1,4 +1,4 @@
-name: SentinelX CI/CD Pipeline
+name: ESPAP CI/CD Pipeline
 
 on:
   push:
@@ -14,9 +14,9 @@ jobs:
       postgres:
         image: postgres:15-alpine
         env:
-          POSTGRES_USER: sentinelx
-          POSTGRES_PASSWORD: sentinelx
-          POSTGRES_DB: sentinelx
+          POSTGRES_USER: espap
+          POSTGRES_PASSWORD: espap
+          POSTGRES_DB: espap
         ports:
           - 5432:5432
         options: >-
@@ -45,7 +45,7 @@ jobs:
           cd backend
           python -m pytest tests/ -v --cov=app --cov-report=term-missing --cov-report=xml
         env:
-          DATABASE_URL: postgresql://sentinelx:sentinelx@localhost:5432/sentinelx
+          DATABASE_URL: postgresql://espap:espap@localhost:5432/espap
           SECRET_KEY: test-secret-key
           REDIS_URL: redis://localhost:6379/0
 
@@ -90,10 +90,10 @@ jobs:
       - uses: actions/checkout@v3
 
       - name: Build backend Docker image
-        run: docker build -t sentinelx-backend ./backend
+        run: docker build -t espap-backend ./backend
 
       - name: Build frontend Docker image
-        run: docker build -t sentinelx-frontend ./frontend
+        run: docker build -t espap-frontend ./frontend
 
   security-scan:
     name: Security Scan

@@ -20,7 +20,7 @@ target_metadata = Base.metadata
 
 DB_URL = os.environ.get(
     "DATABASE_URL",
-    "sqlite:///./sentinelx.db",
+    "sqlite:///./espap.db",
 )
 
 _is_sqlite = "sqlite" in DB_URL

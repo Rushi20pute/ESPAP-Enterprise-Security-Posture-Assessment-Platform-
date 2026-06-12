@@ -104,6 +104,12 @@ export const dashboardApi = {
   heatmap: () => api.get("/dashboard/heatmap"),
 }
 
+export const executiveApi = {
+  compliance: (scanId: string) => api.get(`/reports/executive/${scanId}/compliance`),
+  recommendations: (scanId: string) => api.get(`/reports/executive/${scanId}/recommendations`),
+  maturity: (scanId: string) => api.get(`/reports/executive/${scanId}/maturity`),
+}
+
 export const reportsApi = {
   generate: (scanId: string, type: string, format: string) =>
     api.post("/reports/generate", { scan_id: scanId, type, format }),
@@ -111,6 +117,23 @@ export const reportsApi = {
   get: (id: string) => api.get(`/reports/${id}`),
   download: (id: string) => api.get(`/reports/${id}/download`, { responseType: "blob" }),
   delete: (id: string) => api.delete(`/reports/${id}`),
+}
+
+export const assetsApi = {
+  list: () => api.get("/assets"),
+  get: (id: string) => api.get(`/assets/${id}`),
+  create: (data: { asset_type: string; value: string; owner?: string; environment?: string; tags?: string[] }) =>
+    api.post("/assets", data),
+  delete: (id: string) => api.delete(`/assets/${id}`),
+}
+
+export const findingsApi = {
+  list: (scanId: string) => api.get(`/scans/${scanId}/findings`),
+  all: (params?: Record<string, any>) => api.get("/findings", { params }),
+}
+
+export const trendsApi = {
+  global: (days = 90) => api.get(`/trends?days=${days}`),
 }
 
 export const adminApi = {

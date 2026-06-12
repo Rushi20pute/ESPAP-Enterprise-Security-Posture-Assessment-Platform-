@@ -49,11 +49,11 @@ class TestComplianceEngine:
         result = ScanResult(module="web", status="completed", findings=findings)
         mapping = self.engine.map_findings({"web": result})
 
-        coverage = mapping["coverage"]
+        frameworks = mapping["frameworks"]
         for fw_key in ["nist_csf", "cis", "owasp", "iso27001"]:
-            assert fw_key in coverage
-            assert coverage[fw_key]["total_controls_mapped"] > 0
-            assert coverage[fw_key]["controls_failed"] == coverage[fw_key]["total_controls_mapped"]
+            assert fw_key in frameworks
+            assert frameworks[fw_key]["total"] > 0
+            assert frameworks[fw_key]["failed"] == frameworks[fw_key]["total"]
 
     def test_partial_coverage(self):
         passed = ScanFinding(id="1", title="Missing Content-Security-Policy",
@@ -65,10 +65,10 @@ class TestComplianceEngine:
         result = ScanResult(module="web", status="completed", findings=[passed, failed])
         mapping = self.engine.map_findings({"web": result})
 
-        coverage = mapping["coverage"]
+        frameworks = mapping["frameworks"]
         any_partial = any(
-            c["controls_passed"] > 0 and c["controls_failed"] > 0
-            for c in coverage.values()
+            fw["passed"] > 0 and fw["failed"] > 0
+            for fw in frameworks.values()
         )
         assert any_partial
 
@@ -81,7 +81,7 @@ class TestComplianceEngine:
         result = ScanResult(module="web", status="completed", findings=findings)
         mapping = self.engine.map_findings({"web": result})
 
-        assert set(mapping["coverage"].keys()) == {"nist_csf", "cis", "owasp", "iso27001"}
+        assert set(mapping["frameworks"].keys()) == {"nist_csf", "cis", "owasp", "iso27001"}
 
     def test_summary_generation(self):
         findings = [
@@ -116,10 +116,10 @@ class TestComplianceEngine:
         mapping = self.engine.map_findings({"email": result})
 
         for fw_key in ["nist_csf", "cis", "owasp", "iso27001"]:
-            cov = mapping["coverage"][fw_key]
-            assert cov["status"] == "not_assessed"
-            assert cov["coverage_percentage"] is None
-            assert cov["total_controls_mapped"] == 0
+            fw = mapping["frameworks"][fw_key]
+            assert fw["status"] == "not_assessed"
+            assert fw["coverage_pct"] is None
+            assert fw["total"] == 0
 
     def test_summary_empty_when_no_controls(self):
         result = ScanResult(module="email", status="completed", findings=[])
@@ -139,9 +139,9 @@ class TestComplianceEngine:
         # CSP maps to NIST: PR.PT-2, PR.AC-4
         # HSTS maps to NIST: PR.DS-2, PR.AC-3
         # Unique NIST controls should be 4 (PR.PT-2, PR.AC-4, PR.DS-2, PR.AC-3)
-        nist = mapping["coverage"]["nist_csf"]
-        assert nist["total_controls_mapped"] == 4, f"Expected 4 unique NIST controls, got {nist['total_controls_mapped']}"
+        nist = mapping["frameworks"]["nist_csf"]
+        assert nist["total"] == 4, f"Expected 4 unique NIST controls, got {nist['total']}"
 
         # Both findings fail, so all 4 controls fail
-        assert nist["controls_failed"] == 4
-        assert nist["controls_passed"] == 0
+        assert nist["failed"] == 4
+        assert nist["passed"] == 0

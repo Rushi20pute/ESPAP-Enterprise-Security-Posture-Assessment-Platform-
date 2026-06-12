@@ -59,17 +59,26 @@ class ExecutiveSummaryEngine:
 
             "compliance_summary": {
                 "overall_coverage": self._avg_coverage(compliance),
-                "frameworks": compliance.get("coverage", {}) if compliance else {},
+                "frameworks": compliance.get("frameworks", {}) if compliance else {},
             },
 
             "module_breakdown": self._module_breakdown(module_results),
         }
 
     def _avg_coverage(self, compliance: Dict[str, Any]) -> float:
-        coverage = compliance.get("coverage", {}) if compliance else {}
-        if not coverage:
+        frameworks = compliance.get("frameworks", {}) if compliance else {}
+        if not frameworks:
             return 0.0
-        vals = [c.get("coverage_percentage", 0) for c in coverage.values() if c.get("coverage_percentage") is not None]
+        vals = []
+        for c in frameworks.values():
+            if isinstance(c, dict):
+                pct = c.get("coverage_pct") or c.get("coverage_percentage")
+            elif isinstance(c, (int, float)):
+                pct = float(c)
+            else:
+                continue
+            if pct is not None:
+                vals.append(float(pct))
         return round(sum(vals) / len(vals), 2) if vals else 0.0
 
     def _module_breakdown(self, module_results: Dict[str, ScanResult]) -> List[Dict]:

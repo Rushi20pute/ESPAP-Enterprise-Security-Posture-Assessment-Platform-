@@ -4,13 +4,13 @@ import os
 
 
 class Settings(BaseSettings):
-    APP_NAME: str = "SentinelX"
+    APP_NAME: str = "ESPAP"
     APP_VERSION: str = "1.0.0"
-    APP_DESCRIPTION: str = "Enterprise Multi-Layer Security Posture Assessment Platform"
+    APP_DESCRIPTION: str = "Enterprise Security Posture Assessment Platform"
     DEBUG: bool = False
     API_PREFIX: str = "/api/v1"
 
-    DATABASE_URL: str = "postgresql://sentinelx:sentinelx@localhost:5432/sentinelx"
+    DATABASE_URL: str = "postgresql://espap:espap@localhost:5432/espap"
     REDIS_URL: str = "redis://localhost:6379/0"
 
     SECRET_KEY: str = "change-this-to-a-very-long-random-secret-key"

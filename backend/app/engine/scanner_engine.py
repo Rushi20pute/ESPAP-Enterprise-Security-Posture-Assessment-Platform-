@@ -21,7 +21,7 @@ from app.engine.compliance_engine import ComplianceEngine
 from app.engine.maturity_engine import MaturityEngine
 from app.engine.recommendation_engine import RecommendationEngine
 from app.models.scan import Scan, ScanResult as ScanResultModel, ScanFinding as ScanFindingModel, ScoreHistory
-from app.models.organization import Asset
+from app.models.organization import Asset, OrganizationMember
 from app.config import settings
 
 logger = logging.getLogger(__name__)
@@ -105,7 +105,7 @@ class ScannerEngine:
                     score=overall["score"],
                     total_findings=overall["total_findings"],
                     failed_findings=failed,
-                    compliance_coverage=compliance.get("coverage", {}),
+                    compliance_coverage=compliance.get("frameworks", {}),
                     affected_layers=len(overall.get("affected_layers", set())),
                     confidence_pct=confidence_pct,
                     failed_modules=overall.get("failed_modules", 0),
@@ -339,6 +339,9 @@ class ScannerEngine:
     def _update_asset_risk(self, db: Session, scan: Scan, score: float):
         if score is None:
             return
+
+        org_id = self._get_user_org_id(db, scan.created_by)
+
         asset = (
             db.query(Asset)
             .filter(Asset.value == scan.target_value)
@@ -349,4 +352,60 @@ class ScannerEngine:
             asset.last_seen = datetime.utcnow()
             asset.last_scan_id = scan.id
             asset.risk_score = round(100 - score, 2)
-            db.commit()
+        else:
+            asset = Asset(
+                id=str(uuid.uuid4()),
+                org_id=org_id,
+                asset_type=scan.target_type if scan.target_type in ("domain", "ip", "subdomain", "cloud_account") else "domain",
+                value=scan.target_value,
+                discovered_at=datetime.utcnow(),
+                last_seen=datetime.utcnow(),
+                last_scan_id=scan.id,
+                risk_score=round(100 - score, 2),
+                tags={"source": "scan_auto_discover"},
+            )
+            db.add(asset)
+
+        scan_results = (
+            db.query(ScanResultModel)
+            .filter(ScanResultModel.scan_id == scan.id)
+            .all()
+        )
+        for sr in scan_results:
+            findings = (
+                db.query(ScanFindingModel)
+                .filter(ScanFindingModel.scan_result_id == sr.id)
+                .all()
+            )
+            for f in findings:
+                if f.affected_asset and f.affected_asset != scan.target_value:
+                    child = (
+                        db.query(Asset)
+                        .filter(Asset.value == f.affected_asset)
+                        .first()
+                    )
+                    if not child:
+                        child_type = "subdomain" if "." in f.affected_asset else "ip"
+                        child = Asset(
+                            id=str(uuid.uuid4()),
+                            org_id=org_id,
+                            asset_type=child_type,
+                            value=f.affected_asset,
+                            discovered_at=datetime.utcnow(),
+                            last_seen=datetime.utcnow(),
+                            last_scan_id=scan.id,
+                            tags={"source": "scan_discovery"},
+                        )
+                        db.add(child)
+        db.commit()
+
+    def _get_user_org_id(self, db: Session, user_id: Optional[str]) -> str:
+        if user_id:
+            member = (
+                db.query(OrganizationMember)
+                .filter(OrganizationMember.user_id == user_id)
+                .first()
+            )
+            if member:
+                return member.org_id
+        return "default"

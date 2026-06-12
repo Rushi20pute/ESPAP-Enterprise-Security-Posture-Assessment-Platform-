@@ -88,7 +88,7 @@ export default function ScanDetailPage() {
 
   const overallScore = useMemo(() => {
     if (moduleResults.length === 0) return 0
-    return Math.round(moduleResults.reduce((s, r) => s + r.score, 0) / moduleResults.length)
+    return Math.round(moduleResults.reduce((s, r) => s + (r.score ?? 0), 0) / moduleResults.length)
   }, [moduleResults])
 
   const overallGrade = useMemo(() => {
@@ -423,10 +423,10 @@ export default function ScanDetailPage() {
                         <Icon className="w-5 h-5 text-cyan-400" />
                         <span className="text-white font-medium text-sm capitalize">{result.module}</span>
                       </div>
-                      <p className={cn('text-2xl font-bold', getScoreColor(result.score))}>{result.score}</p>
+                      <p className={cn('text-2xl font-bold', getScoreColor(result.score ?? 0))}>{result.score ?? "N/A"}</p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className="text-slate-400 text-sm font-medium">{result.grade}</span>
-                        <span className={cn('text-xs capitalize font-medium', RISK_COLORS[result.risk_level] || 'text-slate-400')}>
+                        <span className={cn('text-xs capitalize font-medium', RISK_COLORS[result.risk_level || ""] || 'text-slate-400')}>
                           {result.risk_level}
                         </span>
                       </div>

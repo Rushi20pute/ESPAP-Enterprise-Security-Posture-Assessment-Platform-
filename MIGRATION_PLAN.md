@@ -1,8 +1,8 @@
-# SentinelX Dashboard Migration Plan
+# ESPAP Dashboard Migration Plan
 
 ## Compatibility Analysis
 
-| Aspect | Template (ZIP) | Existing SentinelX | Decision |
+| Aspect | Template (ZIP) | Existing ESPAP | Decision |
 |--------|---------------|-------------------|----------|
 | **Framework** | React 19.2.6 | React 18.2 | Keep React 18 (backward-compatible) |
 | **Build** | Vite 7.3.2 | Vite 5.0 | Keep Vite 5 (sufficient) |

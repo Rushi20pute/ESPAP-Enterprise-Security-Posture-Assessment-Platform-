@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.database import init_db
-from app.api.v1 import auth, scans, dashboard, reports, admin, assets, executive
+from app.api.v1 import auth, scans, dashboard, reports, admin, assets, executive, findings
 from app.middleware.security import SecurityHeadersMiddleware
 from app.utils.migration import check_schema_version, run_pending_migrations
 
@@ -83,6 +83,7 @@ app.include_router(reports.router, prefix=f"{settings.API_PREFIX}/reports", tags
 app.include_router(admin.router, prefix=f"{settings.API_PREFIX}/admin", tags=["Administration"])
 app.include_router(assets.router, prefix=f"{settings.API_PREFIX}", tags=["Assets"])
 app.include_router(executive.router, prefix=f"{settings.API_PREFIX}", tags=["Executive"])
+app.include_router(findings.router, prefix=f"{settings.API_PREFIX}", tags=["Findings"])
 
 
 @app.middleware("http")

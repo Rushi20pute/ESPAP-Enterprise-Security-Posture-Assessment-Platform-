@@ -39,7 +39,7 @@ export default {
           foreground: "hsl(var(--popover-foreground))",
         },
         ring: "hsl(var(--ring))",
-        sentinelx: {
+        espap: {
           50: '#eef2ff',
           100: '#e0e7ff',
           200: '#c7d2fe',
@@ -61,6 +61,17 @@ export default {
           passed: '#10b981',
           failed: '#ef4444',
         },
+        canvas: '#0B1220',
+        surface: '#111827',
+        'surface-border': '#1F2937',
+        'text-muted': '#9CA3AF',
+        'text-dim': '#6B7280',
+        'sev-critical': '#EF4444',
+        'sev-high': '#F97316',
+        'sev-medium': '#FACC15',
+        'sev-low': '#3B82F6',
+        'sev-info': '#6B7280',
+        'sev-ok': '#10B981',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],

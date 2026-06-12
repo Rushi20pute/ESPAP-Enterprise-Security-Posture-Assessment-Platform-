@@ -32,8 +32,8 @@ export default function LoginPage() {
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 shadow-lg shadow-cyan-500/25 mb-4">
             <Shield className="w-8 h-8 text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-white">SentinelX</h1>
-          <p className="text-slate-400 mt-1">Security Scanning Platform</p>
+          <h1 className="text-3xl font-bold text-white">ESPAP</h1>
+          <p className="text-slate-400 mt-1">Enterprise Security Posture Assessment Platform</p>
         </div>
 
         <div className="bg-slate-800/60 backdrop-blur-xl border border-slate-700/50 rounded-2xl p-8 shadow-2xl">

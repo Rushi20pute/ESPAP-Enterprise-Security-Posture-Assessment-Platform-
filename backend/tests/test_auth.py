@@ -75,7 +75,7 @@ class TestAuth:
     def test_me_authenticated(self, client, auth_headers):
         response = client.get("/api/v1/auth/me", headers=auth_headers)
         assert response.status_code == 200
-        assert response.json()["email"] == "test@sentinelx.io"
+        assert response.json()["email"] == "test@espap.io"
 
     def test_me_unauthenticated(self, client):
         response = client.get("/api/v1/auth/me")

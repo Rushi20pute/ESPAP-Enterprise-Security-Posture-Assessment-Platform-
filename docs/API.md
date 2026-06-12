@@ -1,4 +1,4 @@
-# SentinelX API Reference
+# ESPAP API Reference
 
 ## Base URL
 
@@ -12,7 +12,7 @@ Interactive Swagger documentation is available at `http://localhost:8000/docs`.
 
 ## Authentication
 
-SentinelX uses JWT Bearer token authentication. Obtain a token by sending credentials to `/auth/login`. Include the token in the `Authorization` header of subsequent requests.
+ESPAP uses JWT Bearer token authentication. Obtain a token by sending credentials to `/auth/login`. Include the token in the `Authorization` header of subsequent requests.
 
 ```
 Authorization: Bearer <access_token>

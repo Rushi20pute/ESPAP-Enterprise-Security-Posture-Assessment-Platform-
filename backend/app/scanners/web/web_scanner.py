@@ -7,7 +7,7 @@ from urllib.parse import urlparse
 import httpx
 from bs4 import BeautifulSoup
 
-from app.scanners.base import BaseScanner, ScanResult, ScanFinding
+from app.scanners.base import BaseScanner, ScanResult, ScanFinding, classify_error
 
 logger = logging.getLogger(__name__)
 
@@ -122,10 +122,13 @@ class WebSecurityScanner(BaseScanner):
             )
         except Exception as e:
             logger.error(f"Web scan error for {self.target}: {e}")
+            reason = classify_error(str(e))
             return ScanResult(
                 module="web",
                 status="failed",
                 error=str(e),
+                failure_reason=reason,
+                error_type=reason,
             )
 
     def _check_security_headers(self, headers: dict) -> List[ScanFinding]:

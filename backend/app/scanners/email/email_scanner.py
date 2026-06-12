@@ -6,7 +6,7 @@ import dns.resolver
 import dns.exception
 import dns.zone
 
-from app.scanners.base import BaseScanner, ScanResult, ScanFinding
+from app.scanners.base import BaseScanner, ScanResult, ScanFinding, classify_error
 
 logger = logging.getLogger(__name__)
 
@@ -56,10 +56,13 @@ class EmailSecurityScanner(BaseScanner):
             )
         except Exception as e:
             logger.error(f"Email scan error for {self.domain}: {e}")
+            reason = classify_error(str(e))
             return ScanResult(
                 module="email",
                 status="failed",
                 error=str(e),
+                failure_reason=reason,
+                error_type=reason,
             )
 
     async def _check_spf(self) -> Dict[str, Any]:

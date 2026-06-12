@@ -92,10 +92,32 @@ class ScanService:
         failed = query.filter(Scan.status == "failed").count()
         recent = query.order_by(desc(Scan.created_at)).limit(5).all()
 
+        critical_findings = 0
+        high_findings = 0
+        scores = []
+
+        all_scans = query.all()
+        for s in all_scans:
+            if s.overall_score is not None:
+                scores.append(s.overall_score)
+            scan_results = db.query(ScanResult).filter(ScanResult.scan_id == s.id).all()
+            for sr in scan_results:
+                findings = db.query(ScanFinding).filter(ScanFinding.scan_result_id == sr.id).all()
+                for f in findings:
+                    if f.severity == "CRITICAL":
+                        critical_findings += 1
+                    elif f.severity == "HIGH":
+                        high_findings += 1
+
+        avg_score = round(sum(scores) / len(scores), 2) if scores else None
+
         return {
             "total_scans": total,
             "completed_scans": completed,
             "failed_scans": failed,
+            "critical_findings": critical_findings,
+            "high_findings": high_findings,
+            "average_score": avg_score,
             "recent_scans": [
                 {
                     "id": str(s.id),

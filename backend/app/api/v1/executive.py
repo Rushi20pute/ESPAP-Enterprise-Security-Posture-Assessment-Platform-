@@ -92,7 +92,7 @@ def get_executive_summary(
         score=overall["score"],
         total_findings=overall["total_findings"],
         failed_findings=sum(1 for f in all_findings if not f.is_passed),
-        compliance_coverage=compliance.get("coverage", {}),
+        compliance_coverage=compliance.get("frameworks", {}),
         affected_layers=len(overall.get("affected_layers", set())),
     )
     executive = executive_engine.generate(
@@ -182,7 +182,7 @@ def get_maturity(
         score=overall["score"],
         total_findings=overall["total_findings"],
         failed_findings=sum(1 for f in all_findings if not f.is_passed),
-        compliance_coverage=compliance.get("coverage", {}),
+        compliance_coverage=compliance.get("frameworks", {}),
         affected_layers=len(overall.get("affected_layers", set())),
     )
 

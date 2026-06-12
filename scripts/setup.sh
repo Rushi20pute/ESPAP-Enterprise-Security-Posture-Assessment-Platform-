@@ -2,8 +2,8 @@
 set -e
 
 echo "======================================="
-echo "  SentinelX - Setup Script"
-echo "  Enterprise Security Posture Platform"
+echo "  ESPAP - Setup Script"
+echo "  Enterprise Security Posture Assessment Platform"
 echo "======================================="
 echo ""
 
@@ -45,7 +45,7 @@ echo "  All services should be ready"
 
 echo ""
 echo "======================================="
-echo "  SentinelX is now running!"
+echo "  ESPAP is now running!"
 echo "======================================="
 echo ""
 echo "  Frontend:  http://localhost:3000"

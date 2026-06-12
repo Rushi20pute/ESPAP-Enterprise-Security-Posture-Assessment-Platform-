@@ -55,13 +55,10 @@ class TestScoringEngine:
     def test_grade_system(self):
         assert self.engine.calculate_grade(95) == "A+"
         assert self.engine.calculate_grade(90) == "A"
-        assert self.engine.calculate_grade(85) == "A-"
-        assert self.engine.calculate_grade(80) == "B+"
-        assert self.engine.calculate_grade(75) == "B"
-        assert self.engine.calculate_grade(70) == "B-"
-        assert self.engine.calculate_grade(65) == "C+"
-        assert self.engine.calculate_grade(60) == "C"
-        assert self.engine.calculate_grade(55) == "C-"
+        assert self.engine.calculate_grade(85) == "B+"
+        assert self.engine.calculate_grade(80) == "B"
+        assert self.engine.calculate_grade(75) == "C+"
+        assert self.engine.calculate_grade(65) == "C"
         assert self.engine.calculate_grade(50) == "D"
         assert self.engine.calculate_grade(49) == "F"
 
@@ -153,7 +150,7 @@ class TestScoringEngine:
                                                is_passed=True)])
         result = self.engine.calculate_overall({"web": web, "ssl": ssl})
         assert result["score"] == 65.0
-        assert result["grade"] == "C+"
+        assert result["grade"] == "C"
         assert result["assessment_state"] == ASSESSMENT_PARTIAL
         assert result["completed_modules"] == 1
 

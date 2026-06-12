@@ -135,7 +135,8 @@ def download_report(
         media_type = "application/pdf"
 
     download_name = report.download_filename or os.path.basename(report.file_path)
-    download_name = f"{download_name}.{report.format}"
+    if not download_name.endswith(f".{report.format}"):
+        download_name = f"{download_name}.{report.format}"
 
     return FileResponse(
         path=report.file_path,

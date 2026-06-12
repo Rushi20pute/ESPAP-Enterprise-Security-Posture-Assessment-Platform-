@@ -7,11 +7,11 @@ from app.main import app
 import os
 
 os.environ["SECRET_KEY"] = "test-secret-key-for-testing-123456"
-os.environ["DATABASE_URL"] = "sqlite:///./test_sentinelx.db"
+os.environ["DATABASE_URL"] = "sqlite:///./test_espap.db"
 os.environ["REDIS_URL"] = "redis://localhost:6379/0"
 os.environ["CORS_ORIGINS"] = '["*"]'
 
-TEST_DATABASE_URL = "sqlite:///./test_sentinelx.db"
+TEST_DATABASE_URL = "sqlite:///./test_espap.db"
 engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -46,7 +46,7 @@ def auth_headers(client):
     client.post(
         "/api/v1/auth/register",
         json={
-            "email": "test@sentinelx.io",
+            "email": "test@espap.io",
             "username": "testuser",
             "password": "TestPass123!",
             "full_name": "Test User",
@@ -54,7 +54,7 @@ def auth_headers(client):
     )
     login_resp = client.post(
         "/api/v1/auth/login",
-        json={"email": "test@sentinelx.io", "password": "TestPass123!"},
+        json={"email": "test@espap.io", "password": "TestPass123!"},
     )
     token = login_resp.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
@@ -65,7 +65,7 @@ def admin_headers(client):
     client.post(
         "/api/v1/auth/register",
         json={
-            "email": "admin@sentinelx.io",
+            "email": "admin@espap.io",
             "username": "admin",
             "password": "AdminPass123!",
             "full_name": "Admin User",
@@ -74,7 +74,7 @@ def admin_headers(client):
     # Update user to admin
     db_session = TestingSessionLocal()
     from app.models.user import User
-    user = db_session.query(User).filter(User.email == "admin@sentinelx.io").first()
+    user = db_session.query(User).filter(User.email == "admin@espap.io").first()
     if user:
         user.role = "admin"
         user.is_superuser = True
@@ -83,7 +83,7 @@ def admin_headers(client):
 
     login_resp = client.post(
         "/api/v1/auth/login",
-        json={"email": "admin@sentinelx.io", "password": "AdminPass123!"},
+        json={"email": "admin@espap.io", "password": "AdminPass123!"},
     )
     token = login_resp.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
